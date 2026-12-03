@@ -3,7 +3,9 @@
 import argparse
 import logging
 
-from steamy_boy import db, ingest
+from steamy_boy import agent, db, ingest
+from steamy_boy.config import get_settings
+from steamy_boy.llm.fallback import build_agent_model
 from steamy_boy.steam.client import SteamClient, make_http_client
 
 R1_TOLERANCE = 0.01
@@ -22,6 +24,10 @@ def main(argv: list[str] | None = None) -> None:
         help="fetch every review and mark ones Steam no longer returns as deleted",
     )
 
+    ask_cmd = commands.add_parser("ask", help="ask a question about a game's reviews")
+    ask_cmd.add_argument("question")
+    ask_cmd.add_argument("--app-id", type=int, required=True, help="Steam app ID")
+
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -36,6 +42,11 @@ def main(argv: list[str] | None = None) -> None:
             news = ingest.ingest_news(conn, steam, args.app_id)
         print(reviews_summary(reviews))
         print(f"News: {news.pages} pages, {news.fetched} fetched, {news.written} new.")
+    elif args.command == "ask":
+        model = build_agent_model(get_settings())
+        with db.connect() as conn:
+            result = agent.ask(conn, model, args.app_id, args.question)
+        print(answer_summary(result))
 
 
 def reviews_summary(result: ingest.ReviewsResult) -> str:
@@ -50,4 +61,16 @@ def reviews_summary(result: ingest.ReviewsResult) -> str:
         lines.append(
             f"Stored {result.stored:,} of Steam's {result.steam_total:,} ({gap:.1%} gap): {verdict}"
         )
+    return "\n".join(lines)
+
+
+def answer_summary(result: agent.AgentAnswer) -> str:
+    lines = [result.text, "", "Evidence:"]
+    lines += [f"- {step.tool}({step.arguments}) -> {step.result}" for step in result.evidence]
+    if not result.evidence:
+        lines.append("- none (no tools called)")
+    lines.append(
+        f"\n{', '.join(dict.fromkeys(result.models))} | {result.input_tokens} in, "
+        f"{result.output_tokens} out | ${result.cost_usd:.4f} | {result.latency_seconds:.1f}s"
+    )
     return "\n".join(lines)
