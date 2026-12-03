@@ -73,8 +73,10 @@ SPEC = ToolSpec(
         "Counts reviews and the share that are positive, grouped by how many hours the "
         "reviewer had played when they wrote the review. Use it for questions about "
         "whether experienced and new players feel differently about the game. You choose "
-        "the bucket edges in hours; leave them out for under 2h, 2-10h, 10-50h, 50-100h "
-        "and 100h+."
+        "the bucket edges in hours, so any playtime ranges work: for 'under 5 hours vs "
+        "over 50 hours' send [5, 50] and read the first and last buckets. Leave the edges "
+        "out for under 2h, 2-10h, 10-50h, 50-100h and 100h+. Ask for the exact ranges you "
+        "need rather than combining buckets yourself."
     ),
     parameters=PlaytimeArgs.model_json_schema(),
 )

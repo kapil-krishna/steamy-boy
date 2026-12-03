@@ -3,7 +3,7 @@
 import argparse
 import logging
 
-from steamy_boy import agent, db, ingest
+from steamy_boy import agent, db, evals, ingest
 from steamy_boy.config import get_settings
 from steamy_boy.llm.fallback import build_agent_model
 from steamy_boy.steam.client import SteamClient, make_http_client
@@ -28,8 +28,14 @@ def main(argv: list[str] | None = None) -> None:
     ask_cmd.add_argument("question")
     ask_cmd.add_argument("--app-id", type=int, required=True, help="Steam app ID")
 
+    eval_cmd = commands.add_parser("eval", help="run the golden-question evals")
+    eval_cmd.add_argument("--app-id", type=int, default=2742830, help="Steam app ID")
+    eval_cmd.add_argument("--runs", type=int, default=3, help="times to ask each question")
+    eval_cmd.add_argument("--question", help="run only the question with this ID")
+
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # one INFO line per request is noise
 
     if args.command == "migrate":
         with db.connect() as conn:
@@ -47,6 +53,20 @@ def main(argv: list[str] | None = None) -> None:
         with db.connect() as conn:
             result = agent.ask(conn, model, args.app_id, args.question)
         print(answer_summary(result))
+    elif args.command == "eval":
+        model = build_agent_model(get_settings())
+        questions = evals.load_questions()
+        if args.question:
+            questions = [q for q in questions if q.id == args.question]
+            if not questions:
+                raise SystemExit(f"No eval question with ID {args.question!r}")
+        with db.connect() as conn:
+            results = evals.run_evals(
+                questions,
+                lambda question: agent.ask(conn, model, args.app_id, question),
+                runs=args.runs,
+            )
+        print(evals.report(results))
 
 
 def reviews_summary(result: ingest.ReviewsResult) -> str:

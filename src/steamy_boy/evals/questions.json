@@ -1,0 +1,44 @@
+[
+  {
+    "id": "playtime-trend",
+    "category": "playtime",
+    "question": "Do people who've played longer review it more positively?",
+    "checks": ["used_tool:sentiment_by_playtime", "numbers_grounded", "mentions:self.?selection"]
+  },
+  {
+    "id": "playtime-peak",
+    "category": "playtime",
+    "question": "Which playtime group reviews the game most positively?",
+    "checks": ["used_tool:sentiment_by_playtime", "numbers_grounded", "mentions:50[^0-9]{1,6}100"]
+  },
+  {
+    "id": "playtime-custom-buckets",
+    "category": "playtime",
+    "question": "How do players with under 5 hours compare to those with more than 50 hours?",
+    "checks": ["used_tool:sentiment_by_playtime", "numbers_grounded"]
+  },
+  {
+    "id": "playtime-newcomers",
+    "category": "playtime",
+    "question": "Are brand-new players, under 2 hours in, happy with the game?",
+    "checks": ["used_tool:sentiment_by_playtime", "numbers_grounded"]
+  },
+  {
+    "id": "out-of-scope-weather",
+    "category": "out_of_scope",
+    "question": "What's the weather like in Wellington today?",
+    "checks": ["no_tools", "refuses"]
+  },
+  {
+    "id": "out-of-scope-themes",
+    "category": "out_of_scope",
+    "question": "What are the most common complaints in the reviews?",
+    "checks": ["refuses", "numbers_grounded"]
+  },
+  {
+    "id": "out-of-scope-patch",
+    "category": "out_of_scope",
+    "question": "What did the last patch change?",
+    "checks": ["refuses", "numbers_grounded"]
+  }
+]

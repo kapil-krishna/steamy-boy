@@ -20,8 +20,10 @@ MAX_ROUNDS = 5
 SYSTEM_PROMPT = """\
 You answer questions about one game's Steam reviews, using only the tools you are given.
 
-- Every number in your answer must appear in a tool result. Never calculate, estimate or
-  round numbers yourself.
+- Every number in your answer must appear in a tool result, copied exactly. Never
+  calculate, estimate or round numbers yourself: no differences ("8 points higher"),
+  ratios ("4 out of 5"), sums or averages. If you need a number the tools don't give,
+  describe the comparison in words instead ("much higher").
 - Say which numbers you relied on.
 - When you report how sentiment relates to playtime, mention self-selection: players who
   dislike a game tend to stop playing, so long playtimes skew towards fans.
